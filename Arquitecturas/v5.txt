@@ -1,0 +1,34 @@
+# Generador con mejoras
+def build_generator():
+    model = tf.keras.Sequential()
+    model.add(layers.Dense(256 * 8 * 8, activation="relu", input_dim=LATENT_DIM + TRANSFORMED_EMBEDDING_DIM))
+    model.add(layers.Reshape((8, 8, 256)))
+    for _ in range(3):
+        model.add(layers.UpSampling2D())
+        model.add(layers.Conv2D(256 // (2 ** _), kernel_size=4, padding="same"))
+        model.add(layers.BatchNormalization())
+        model.add(layers.LeakyReLU(alpha=0.2))
+    model.add(layers.Conv2D(3, kernel_size=3, padding="same"))
+    model.add(layers.Activation("tanh"))
+    return model
+
+generator = build_generator()
+
+# Discriminador mejorado con penalización del gradiente
+def build_discriminator():
+    model = tf.keras.Sequential()
+    model.add(layers.Conv2D(64, kernel_size=4, strides=2, padding="same", input_shape=(IMG_SIZE, IMG_SIZE, 3)))
+    model.add(layers.LeakyReLU(alpha=0.2))
+    for filters in [128, 256, 512]:
+        model.add(layers.Conv2D(filters, kernel_size=4, strides=2, padding="same"))
+        model.add(layers.BatchNormalization())
+        model.add(layers.LeakyReLU(alpha=0.2))
+    model.add(layers.Flatten())
+    model.add(layers.Dense(1))
+    return model
+
+discriminator = build_discriminator()
+
+# Compilación de los modelos con RMSprop
+generator_optimizer = tf.keras.optimizers.RMSprop(learning_rate=5e-5)
+discriminator_optimizer = tf.keras.optimizers.RMSprop(learning_rate=5e-5)

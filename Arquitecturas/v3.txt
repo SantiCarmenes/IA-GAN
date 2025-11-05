@@ -1,0 +1,31 @@
+def build_generator():
+    model = tf.keras.Sequential()
+    model.add(layers.Dense(128 * 8 * 8, activation="relu", input_dim=LATENT_DIM + TEXT_EMBEDDING_DIM))
+    model.add(layers.Reshape((8, 8, 128)))
+    model.add(layers.UpSampling2D())  # 8x8 -> 16x16
+    model.add(layers.Conv2D(128, kernel_size=3, padding="same"))
+    model.add(layers.BatchNormalization())
+    model.add(layers.Activation("relu"))
+    model.add(layers.UpSampling2D())  # 16x16 -> 32x32
+    model.add(layers.Conv2D(64, kernel_size=3, padding="same"))
+    model.add(layers.BatchNormalization())
+    model.add(layers.Activation("relu"))
+    model.add(layers.UpSampling2D())  # 32x32 -> 64x64
+    model.add(layers.Conv2D(3, kernel_size=3, padding="same"))
+    model.add(layers.Activation("tanh"))  # Salida final (64, 64, 3)
+    return model
+
+generator = build_generator()
+
+# Crear el discriminador
+def build_discriminator():
+    model = tf.keras.Sequential()
+    model.add(layers.Conv2D(64, kernel_size=3, strides=2, input_shape=(IMG_SIZE, IMG_SIZE, 3), padding="same"))
+    model.add(layers.LeakyReLU(alpha=0.2))
+    model.add(layers.Dropout(0.25))
+    model.add(layers.Conv2D(128, kernel_size=3, strides=2, padding="same"))
+    model.add(layers.LeakyReLU(alpha=0.2))
+    model.add(layers.Dropout(0.25))
+    model.add(layers.Flatten())
+    model.add(layers.Dense(1, activation='sigmoid'))  # Más simple para enfocarse en generalidades
+    return model
